@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MapVault — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:     #0d0d0d;
+      --paper:   #f4f1eb;
+      --cream:   #ede9df;
+      --accent:  #c8401e;
+      --green:   #2e6b4f;
+      --muted:   #8a8478;
+      --border:  #d4cfc6;
+      --card:    #ffffff;
+      --shadow:  0 2px 20px rgba(13,13,13,.08);
+      --radius:  13px;
+      --ease:    .2s cubic-bezier(.4,0,.2,1);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999;
+    }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--paper); z-index: 500;
+    }
+    #login-screen.hidden { display: none; }
+
+    .login-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.75rem 2.25rem;
+      width: 380px; max-width: 95vw;
+      box-shadow: 0 8px 48px rgba(13,13,13,.12);
+      animation: up .35s ease both;
+    }
+
+    @keyframes up { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+
+    .login-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem; font-weight: 800;
+      letter-spacing: -.03em;
+      display: flex; align-items: center; gap: .4rem;
+      margin-bottom: 1.75rem;
+    }
+    .login-logo-dot { width:9px; height:9px; border-radius:50%; background:var(--accent); }
+
+    .login-label {
+      font-size: .72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--muted); margin-bottom: .4rem; display: block;
+    }
+    .login-input {
+      width: 100%; padding: .68rem .9rem;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-size: .9rem;
+      color: var(--ink); background: var(--paper);
+      margin-bottom: 1rem; transition: border-color var(--ease);
+    }
+    .login-input:focus { outline: none; border-color: var(--ink); background: #fff; }
+
+    .login-error {
+      background: #fef2f0; border: 1px solid #f5c6be;
+      border-radius: 7px; padding: .6rem .9rem;
+      font-size: .82rem; color: var(--accent);
+      margin-bottom: 1rem; display: none;
+    }
+
+    .btn-full {
+      width: 100%; padding: .7rem;
+      background: var(--ink); color: var(--paper);
+      border: none; border-radius: 9px; cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem; font-weight: 600;
+      transition: background var(--ease);
+    }
+    .btn-full:hover { background: var(--accent); }
+
+    .login-back {
+      text-align: center; margin-top: 1.1rem;
+      font-size: .8rem; color: var(--muted);
+    }
+    .login-back a { color: var(--ink); text-decoration: underline; }
+
+    /* ── App Shell ── */
+    #app { display: none; }
+    #app.visible { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: var(--ink); color: var(--paper);
+      display: flex; flex-direction: column;
+      position: fixed; left: 0; top: 0; bottom: 0;
+      z-index: 50; padding: 1.75rem 1.25rem;
+    }
+    .sidebar-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.2rem; font-weight: 800;
+      letter-spacing: -.03em;
+      display: flex; align-items: center; gap: .4rem;
+      margin-bottom: 2.5rem;
+    }
+    .sidebar-logo-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+
+    .sidebar-label {
+      font-size: .65rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .12em;
+      color: rgba(255,255,255,.3); margin-bottom: .6rem;
+      padding: 0 .5rem;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .6rem .75rem; border-radius: 8px;
+      font-size: .87rem; color: rgba(255,255,255,.65);
+      cursor: pointer; transition: var(--ease);
+      margin-bottom: .2rem; border: none;
+      background: none; width: 100%; text-align: left;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,.12); color: #fff; font-weight: 500; }
+    .nav-item svg { flex-shrink: 0; opacity: .7; }
+    .nav-item.active svg { opacity: 1; }
+
+    .sidebar-spacer { flex: 1; }
+
+    .sidebar-user {
+      border-top: 1px solid rgba(255,255,255,.1);
+      padding-top: 1.1rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sidebar-user-info { font-size: .82rem; }
+    .sidebar-user-role { font-size: .7rem; color: rgba(255,255,255,.4); }
+    .btn-logout {
+      font-size: .75rem; color: rgba(255,255,255,.4);
+      background: none; border: 1px solid rgba(255,255,255,.15);
+      border-radius: 6px; padding: .3rem .6rem;
+      cursor: pointer; transition: var(--ease);
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-logout:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+
+    /* ── Content ── */
+    .content {
+      margin-left: 240px; flex: 1;
+      padding: 2.5rem 2.25rem 4rem;
+      max-width: calc(100vw - 240px);
+    }
+
+    .page { display: none; animation: up .3s ease both; }
+    .page.active { display: block; }
+
+    /* Page header */
+    .page-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .page-head h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em;
+    }
+    .page-head p { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
+
+    /* Stats row */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; margin-top: .2rem; }
+    .stat-sub { font-size: .75rem; color: var(--muted); margin-top: .15rem; }
+
+    /* Form card */
+    .form-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 1.6rem 1.75rem;
+      margin-bottom: 1.75rem; box-shadow: var(--shadow);
+    }
+    .form-card-title {
+      font-family: 'Syne', sans-serif; font-size: .97rem; font-weight: 700;
+      margin-bottom: 1.35rem; display: flex; align-items: center; gap: .5rem;
+    }
+    .form-card-title::before {
+      content: ''; width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent); flex-shrink: 0;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .form-row.full { grid-template-columns: 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: .38rem; }
+
+    label {
+      font-size: .72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    }
+    input[type=text], input[type=url], input[type=password], textarea, select {
+      padding: .65rem .85rem;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-family: 'DM Sans', sans-serif; font-size: .88rem;
+      color: var(--ink); background: var(--paper);
+      transition: border-color var(--ease), background var(--ease);
+      width: 100%;
+    }
+    input:focus, textarea:focus, select:focus { outline:none; border-color:var(--ink); background:#fff; }
+    textarea { resize: vertical; min-height: 72px; }
+
+    .form-hint { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+
+    .form-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.4rem; }
+
+    button { cursor: pointer; border: none; outline: none; font-family: 'DM Sans', sans-serif; }
+    .btn-primary {
+      background: var(--ink); color: var(--paper);
+      padding: .6rem 1.4rem; border-radius: 8px;
+      font-size: .88rem; font-weight: 600;
+      display: flex; align-items: center; gap: .45rem;
+      transition: background var(--ease);
+    }
+    .btn-primary:hover { background: var(--accent); }
+    .btn-primary:active { transform: scale(.97); }
+
+    .btn-secondary {
+      background: transparent; color: var(--ink);
+      padding: .6rem 1.1rem; border-radius: 8px;
+      font-size: .88rem; font-weight: 500;
+      border: 1.5px solid var(--border);
+      transition: var(--ease);
+    }
+    .btn-secondary:hover { border-color: var(--ink); }
+
+    /* Map list */
+    .list-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .list-head h2 { font-family: 'Syne', sans-serif; font-size: .97rem; font-weight: 700; }
+    .pill { font-size: .7rem; background: var(--cream); border: 1px solid var(--border); border-radius: 20px; padding: .18rem .65rem; color: var(--muted); }
+
+    .map-list { display: flex; flex-direction: column; gap: .65rem; }
+
+    .map-item {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: .9rem 1.1rem;
+      display: flex; align-items: center; gap: .9rem;
+      transition: border-color var(--ease);
+      animation: up .3s ease both;
+    }
+    .map-item:hover { border-color: var(--ink); }
+
+    .map-item-icon {
+      width: 38px; height: 38px; border-radius: 8px;
+      background: var(--cream); border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: var(--muted);
+    }
+    .map-item-info { flex: 1; min-width: 0; }
+    .map-item-title { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .map-item-meta { font-size: .73rem; color: var(--muted); margin-top: .12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .map-item-tag {
+      font-size: .68rem; background: var(--cream);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: .15rem .55rem; color: var(--muted); flex-shrink: 0;
+    }
+
+    .btn-del {
+      width: 28px; height: 28px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; color: var(--muted);
+      border: 1.5px solid transparent;
+      transition: var(--ease); flex-shrink: 0;
+    }
+    .btn-del:hover { background: #fee; border-color: #f9b8b0; color: #c00; }
+
+    .list-empty {
+      text-align: center; padding: 2.5rem;
+      border: 1.5px dashed var(--border); border-radius: var(--radius);
+      color: var(--muted); background: var(--cream);
+    }
+    .list-empty svg { opacity: .2; margin-bottom: .6rem; }
+
+    /* Preview page */
+    .preview-thumb {
+      width: 100%; height: 420px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+      margin-bottom: 1rem; background: var(--cream);
+    }
+    .preview-thumb iframe { width: 100%; height: 100%; border: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 1.75rem; right: 1.75rem;
+      background: var(--ink); color: var(--paper);
+      padding: .7rem 1.2rem; border-radius: 9px;
+      font-size: .84rem; font-weight: 500;
+      box-shadow: 0 8px 28px rgba(0,0,0,.18);
+      transform: translateY(16px); opacity: 0;
+      transition: .28s cubic-bezier(.4,0,.2,1); pointer-events: none; z-index: 9998;
+    }
+    .toast.show { transform: none; opacity: 1; }
+    .toast.err { background: var(--accent); }
+
+    /* Delete confirm modal */
+    .confirm-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(13,13,13,.5); backdrop-filter: blur(5px);
+      z-index: 400; align-items: center; justify-content: center;
+    }
+    .confirm-overlay.open { display: flex; }
+    .confirm-box {
+      background: var(--card); border-radius: var(--radius);
+      padding: 2rem; width: 380px; max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(13,13,13,.25);
+      animation: up .25s ease both;
+    }
+    .confirm-box h3 { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: .5rem; }
+    .confirm-box p { font-size: .85rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+    .confirm-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+    .btn-danger { background: var(--accent); color: #fff; padding: .55rem 1.1rem; border-radius: 7px; font-size: .87rem; font-weight: 600; transition: filter var(--ease); }
+    .btn-danger:hover { filter: brightness(1.1); }
+
+    @media(max-width:768px) {
+      .sidebar { width: 100%; height: 56px; flex-direction: row; align-items: center; padding: 0 1rem; bottom: auto; position: fixed; }
+      .sidebar-logo { margin-bottom: 0; font-size: 1rem; }
+      .sidebar-label, .sidebar-spacer, .sidebar-user-info, .btn-logout { display: none; }
+      .nav-item { padding: .5rem; margin-bottom: 0; }
+      .nav-item span { display: none; }
+      .content { margin-left: 0; margin-top: 56px; max-width: 100vw; padding: 1.5rem 1rem 3rem; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo"><span class="login-logo-dot"></span> MapVault</div>
+    <label class="login-label">Username</label>
+    <input class="login-input" type="text" id="l-user" placeholder="admin" autocomplete="username" />
+    <label class="login-label">Password</label>
+    <input class="login-input" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" />
+    <div class="login-error" id="l-error">Incorrect username or password. Please try again.</div>
+    <button class="btn-full" onclick="doLogin()">Sign In to Admin</button>
+    <div class="login-back"><a href="/">← Back to map explorer</a></div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span class="sidebar-logo-dot"></span> MapVault</div>
+    <div class="sidebar-label">Navigation</div>
+    <button type="button" class="nav-item active" onclick="navTo(event, 'dashboard')">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" class="nav-item" onclick="navTo(event, 'add')">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Add Map</span>
+    </button>
+    <button type="button" class="nav-item" onclick="navTo(event, 'manage')">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Manage Maps</span>
+    </button>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-user">
+      <div class="sidebar-user-info">
+        <div style="font-size:.84rem;font-weight:500;color:#fff">Administrator</div>
+        <div class="sidebar-user-role">Full access</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Dashboard Page -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Overview of your MapVault collection.</p>
+        </div>
+        <a href="/" target="_blank" style="font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:.3rem;text-decoration:none;margin-top:.3rem;">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          View public site
+        </a>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Maps</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-sub">Published & visible</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Categories</div>
+          <div class="stat-value" id="stat-cats">—</div>
+          <div class="stat-sub">Unique tags in use</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Latest Added</div>
+          <div class="stat-value" id="stat-latest" style="font-size:1.1rem;margin-top:.45rem;">—</div>
+          <div class="stat-sub" id="stat-latest-date"></div>
+        </div>
+      </div>
+
+      <!-- Recent maps -->
+      <div class="form-card" style="padding:1.35rem 1.6rem;">
+        <div class="form-card-title">Recent maps</div>
+        <div class="map-list" id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- Add Map Page -->
+    <div class="page" id="page-add">
+      <div class="page-head">
+        <div>
+          <h1>Add New Map</h1>
+          <p>Paste a Google Maps link and fill in the details below.</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title">Map details</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Map Title *</label>
+            <input type="text" id="f-title" placeholder="e.g. Best Coffee in Tirana" />
+          </div>
+          <div class="form-group">
+            <label>Category / Tag</label>
+            <input type="text" id="f-tag" placeholder="e.g. Food, Travel, Events…" />
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label>Google Maps URL *</label>
+            <input type="url" id="f-url" placeholder="https://www.google.com/maps/embed?pb=… or https://maps.app.goo.gl/…" oninput="updatePreview()" />
+            <div class="form-hint">Paste any Google Maps share link or embed URL. Go to Google Maps → Share → Copy Link or Embed a map.</div>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label>Description (optional)</label>
+            <textarea id="f-desc" placeholder="Brief description shown on the map card…"></textarea>
+          </div>
+        </div>
+
+        <!-- Live preview -->
+        <div style="margin-top:1rem;">
+          <label style="margin-bottom:.5rem;display:block;">Live Preview</label>
+          <div class="preview-thumb" id="preview-thumb">
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-direction:column;gap:.5rem;">
+              <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span style="font-size:.82rem">Paste a URL above to preview</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-secondary" onclick="clearForm()">Clear</button>
+          <button class="btn-primary" onclick="addMap()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            Publish Map
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Maps Page -->
+    <div class="page" id="page-manage">
+      <div class="page-head">
+        <div>
+          <h1>Manage Maps</h1>
+          <p>Edit or remove maps from your public collection.</p>
+        </div>
+      </div>
+
+      <div class="form-card" style="padding:1.35rem 1.6rem;">
+        <div class="list-head">
+          <h2>All Maps</h2>
+          <span class="pill" id="manage-count">0 maps</span>
+        </div>
+        <div class="map-list" id="manage-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- Delete Confirm -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Delete this map?</h3>
+    <p id="confirm-msg">This will permanently remove the map from your public collection.</p>
+    <div class="confirm-actions">
+      <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="/mapvault-shared.js"></script>
+<script>
+  const { escapeHtml, toEmbed } = MapVault;
+
+  let maps = [];
+  let pendingDeleteId = null;
+
+  async function checkAuth() {
+    try {
+      const res = await fetch('/api/me');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.isAdmin) showApp();
+    } catch {
+      /* network error — remain on login */
+    }
+  }
+
+  async function doLogin() {
+    const username = document.getElementById('l-user').value.trim();
+    const password = document.getElementById('l-pass').value;
+    const err = document.getElementById('l-error');
+    err.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      if (res.ok) {
+        showApp();
+      } else {
+        err.style.display = 'block';
+      }
+    } catch {
+      err.textContent = 'Network error. Please try again.';
+      err.style.display = 'block';
+    }
+  }
+
+  async function doLogout() {
+    await fetch('/api/logout', { method: 'POST' });
+    location.reload();
+  }
+
+  function showApp() {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    loadMaps();
+  }
+
+  function navTo(ev, page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    if (ev && ev.currentTarget) ev.currentTarget.classList.add('active');
+    if (page === 'manage') renderManage();
+    if (page === 'dashboard') renderDashboard();
+  }
+
+  // ── API
+  async function loadMaps() {
+    try {
+      const res = await fetch('/api/maps');
+      if (!res.ok) throw new Error('fetch failed');
+      const data = await res.json();
+      maps = Array.isArray(data) ? data : [];
+    } catch {
+      maps = [];
+      toast('Could not load maps.', true);
+    }
+    renderDashboard();
+    renderManage();
+  }
+
+  async function addMap() {
+    const title = document.getElementById('f-title').value.trim();
+    const url   = document.getElementById('f-url').value.trim();
+    const tag   = document.getElementById('f-tag').value.trim();
+    const desc  = document.getElementById('f-desc').value.trim();
+
+    if (!title) { toast('Map title is required.', true); return; }
+    if (!url)   { toast('Google Maps URL is required.', true); return; }
+    if (!isGoogleMapsUrl(url)) { toast('Please enter a valid Google Maps URL.', true); return; }
+
+    const res = await fetch('/api/maps', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, url, tag, desc })
+    });
+
+    if (res.ok) {
+      const map = await res.json();
+      maps.push(map);
+      toast('Map published.');
+      clearForm();
+      renderDashboard();
+    } else if (res.status === 401) {
+      toast('Session expired. Please log in again.', true);
+      location.reload();
+    } else {
+      toast('Failed to add map.', true);
+    }
+  }
+
+  async function deleteMap(id) {
+    const res = await fetch('/api/maps/' + id, { method: 'DELETE' });
+    if (res.ok) {
+      maps = maps.filter(m => String(m.id) !== String(id));
+      renderDashboard();
+      renderManage();
+      toast('Map deleted.');
+    } else {
+      toast('Failed to delete.', true);
+    }
+  }
+
+  // ── Render
+  function renderDashboard() {
+    document.getElementById('stat-total').textContent = maps.length;
+    const cats = new Set(maps.map(m => m.tag).filter(Boolean));
+    document.getElementById('stat-cats').textContent = cats.size;
+
+    const last = maps[maps.length - 1];
+    if (last) {
+      document.getElementById('stat-latest').textContent = last.title.length > 18 ? last.title.slice(0,18)+'…' : last.title;
+      document.getElementById('stat-latest-date').textContent = last.createdAt ? new Date(last.createdAt).toLocaleDateString() : '';
+    } else {
+      document.getElementById('stat-latest').textContent = '—';
+      document.getElementById('stat-latest-date').textContent = '';
+    }
+
+    const recent = [...maps].reverse().slice(0, 5);
+    const el = document.getElementById('recent-list');
+    if (recent.length === 0) {
+      el.innerHTML = `<div class="list-empty"><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><p>No maps yet. Add your first one!</p></div>`;
+    } else {
+      el.innerHTML = recent.map(m => mapItem(m)).join('');
+    }
+  }
+
+  function renderManage() {
+    const count = document.getElementById('manage-count');
+    const list  = document.getElementById('manage-list');
+    if (count) count.textContent = `${maps.length} map${maps.length!==1?'s':''}`;
+    if (!list) return;
+    if (maps.length === 0) {
+      list.innerHTML = `<div class="list-empty"><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><p>No maps added yet.</p></div>`;
+    } else {
+      list.innerHTML = [...maps].reverse().map(m => mapItem(m)).join('');
+    }
+  }
+
+  function mapItem(m) {
+    const title = escapeHtml(m.title);
+    const url = escapeHtml(m.url);
+    const tag = m.tag ? escapeHtml(m.tag) : '';
+    return `<div class="map-item">
+      <div class="map-item-icon">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+      <div class="map-item-info">
+        <div class="map-item-title">${title}</div>
+        <div class="map-item-meta">${url}</div>
+      </div>
+      ${m.tag ? `<span class="map-item-tag">${tag}</span>` : ''}
+      <button type="button" class="btn-del" title="Delete" onclick="confirmDelete(${m.id})">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>
+    </div>`;
+  }
+
+  // ── Preview
+  let previewTimer;
+  function updatePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => {
+      const url = document.getElementById('f-url').value.trim();
+      const thumb = document.getElementById('preview-thumb');
+      const embed = toEmbed(url, { strict: true });
+      if (embed) {
+        thumb.innerHTML = `<iframe src="${escapeHtml(embed)}" allowfullscreen loading="lazy"></iframe>`;
+      } else {
+        thumb.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-direction:column;gap:.5rem;"><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span style="font-size:.82rem">Paste a valid Google Maps URL to preview</span></div>`;
+      }
+    }, 600);
+  }
+
+  function isGoogleMapsUrl(url) {
+    return url.includes('google.com/maps') || url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps');
+  }
+
+  function clearForm() {
+    ['f-title','f-tag','f-url','f-desc'].forEach(id => document.getElementById(id).value = '');
+    updatePreview();
+  }
+
+  // ── Confirm delete
+  function confirmDelete(id) {
+    pendingDeleteId = id;
+    const m = maps.find(x => String(x.id) === String(id));
+    document.getElementById('confirm-msg').textContent = m
+      ? `"${m.title}" will be permanently removed from your public collection.`
+      : 'This map will be permanently removed from your public collection.';
+    document.getElementById('confirm-overlay').classList.add('open');
+    document.getElementById('confirm-ok').onclick = () => {
+      closeConfirm();
+      deleteMap(pendingDeleteId);
+    };
+  }
+  function closeConfirm() {
+    document.getElementById('confirm-overlay').classList.remove('open');
+  }
+
+  // ── Toast
+  function toast(msg, err = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (err ? ' err' : '');
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+
+  // Enter key on login
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !document.getElementById('login-screen').classList.contains('hidden')) doLogin();
+  });
+
+  // ── Init
+  checkAuth();
+</script>
+</body>
+</html>
